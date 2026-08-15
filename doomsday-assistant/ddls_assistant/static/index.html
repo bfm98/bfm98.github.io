@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DDLS Command Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="disclaimer" class="modal hidden">
+    <div class="modal-card">
+      <p class="eyebrow">Before you arm the console</p>
+      <h2>Local click macros only</h2>
+      <p>
+        This tool sends ordinary mouse clicks at positions you calibrate on your own machine.
+        It does not read game memory, inject into the client, or touch network traffic.
+        Automating <em>Doomsday: Last Survivors</em> can still violate the publisher’s terms
+        of service and can still result in a ban. You are responsible for how you use it.
+      </p>
+      <ul class="plain">
+        <li>Keep the game window visible and at a fixed resolution after calibration.</li>
+        <li>F8 immediately stops every pending click.</li>
+        <li>Set the gather timer from the last node you actually mined.</li>
+      </ul>
+      <button id="acceptDisclaimer" class="btn primary" type="button">I understand — continue</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="36" height="36">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M24 8v8M24 32v8M8 24h8M32 24h8" stroke="currentColor" stroke-width="2"/>
+            <circle cx="24" cy="24" r="5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <strong>DDLS Command</strong>
+          <span>Last Survivors</span>
+        </div>
+      </div>
+      <nav>
+        <button class="nav-btn active" data-page="dashboard">Overview</button>
+        <button class="nav-btn" data-page="gather">Gather timer</button>
+        <button class="nav-btn" data-page="alliance">Alliance</button>
+        <button class="nav-btn" data-page="rally">Rally</button>
+        <button class="nav-btn" data-page="calibrate">Calibration</button>
+        <button class="nav-btn" data-page="settings">Settings</button>
+      </nav>
+      <div class="rail-foot">
+        <div class="hotkey-chip">F2 capture</div>
+        <div class="hotkey-chip danger">F8 stop</div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="statusEyebrow">Standby</p>
+          <h1 id="pageTitle">Operations overview</h1>
+        </div>
+        <div class="top-actions">
+          <div class="status-pill" id="statusPill">idle</div>
+          <button id="armBtn" class="btn" type="button">Arm console</button>
+          <button id="stopBtn" class="btn danger" type="button">Emergency stop</button>
+        </div>
+      </header>
+
+      <section id="page-dashboard" class="page">
+        <div class="hero-grid">
+          <article class="card timer-card">
+            <p class="eyebrow">Gather countdown</p>
+            <div class="clock" id="gatherClock">00:00:00</div>
+            <p class="muted" id="timerCaption">Set the duration of your last mined node, then arm gather.</p>
+            <div class="inline-actions">
+              <button class="btn primary" data-run="gather" type="button">Run gather now</button>
+              <button class="btn" id="startTimerBtn" type="button">Start timer</button>
+              <button class="btn ghost" id="cancelTimerBtn" type="button">Clear timer</button>
+            </div>
+          </article>
+          <article class="card">
+            <p class="eyebrow">Modules</p>
+            <div class="module-list" id="moduleToggles"></div>
+            <p class="hint">Help and donate can repeat on an interval. Gather waits for the node timer to hit zero, then clicks again.</p>
+          </article>
+        </div>
+        <div class="card-row">
+          <article class="card stat"><span>Gather cycles</span><strong id="cGather">0</strong></article>
+          <article class="card stat"><span>Alliance helps</span><strong id="cHelp">0</strong></article>
+          <article class="card stat"><span>Donations</span><strong id="cDonate">0</strong></article>
+          <article class="card stat"><span>Rallies</span><strong id="cRally">0</strong></article>
+        </div>
+        <article class="card">
+          <div class="card-head">
+            <p class="eyebrow">Activity</p>
+            <span class="muted" id="mousePos">cursor —</span>
+          </div>
+          <ol class="log" id="activityLog"></ol>
+        </article>
+      </section>
+
+      <section id="page-gather" class="page hidden">
+        <article class="card">
+          <p class="eyebrow">Last node duration</p>
+          <h2>When the node you just mined would finish</h2>
+          <p class="muted">
+            Read the remaining gather time in-game (or the time the last node took), enter it here,
+            and the console waits until that clock hits zero before sending the gather click sequence again.
+          </p>
+          <div class="duration-row">
+            <label>Hours <input id="gHours" type="number" min="0" max="23" value="0" /></label>
+            <label>Minutes <input id="gMinutes" type="number" min="0" max="59" value="45" /></label>
+            <label>Seconds <input id="gSeconds" type="number" min="0" max="59" value="0" /></label>
+          </div>
+          <div class="presets">
+            <button type="button" class="chip" data-preset="0:20:00">20m</button>
+            <button type="button" class="chip" data-preset="0:30:00">30m</button>
+            <button type="button" class="chip" data-preset="0:45:00">45m</button>
+            <button type="button" class="chip" data-preset="1:00:00">1h</button>
+            <button type="button" class="chip" data-preset="1:30:00">1h 30m</button>
+            <button type="button" class="chip" data-preset="2:00:00">2h</button>
+            <button type="button" class="chip" data-preset="4:00:00">4h</button>
+            <button type="button" class="chip" data-preset="8:00:00">8h</button>
+          </div>
+          <label class="check">
+            <input id="gAuto" type="checkbox" checked />
+            After each successful gather sequence, restart this timer automatically
+          </label>
+          <div class="inline-actions">
+            <button class="btn primary" id="saveGatherBtn" type="button">Save duration</button>
+            <button class="btn" id="startTimerBtn2" type="button">Start countdown now</button>
+            <button class="btn" data-run="gather" type="button">Dispatch gather clicks</button>
+          </div>
+        </article>
+        <article class="card">
+          <p class="eyebrow">Sequence readiness</p>
+          <div id="gatherReady"></div>
+        </article>
+      </section>
+
+      <section id="page-alliance" class="page hidden">
+        <div class="split">
+          <article class="card">
+            <p class="eyebrow">Alliance help</p>
+            <h2>Help all</h2>
+            <p class="muted">Calibrate the HUD hand icon if you can see it. Otherwise calibrate Alliance → Help → Help All.</p>
+            <label>Repeat every
+              <input id="helpInterval" type="number" min="0" max="3600" /> seconds
+            </label>
+            <p class="hint">Set 0 to disable auto-repeat. Typical shelter help waves land every few minutes.</p>
+            <div class="inline-actions">
+              <button class="btn primary" data-run="help" type="button">Help now</button>
+            </div>
+          </article>
+          <article class="card">
+            <p class="eyebrow">Alliance tech</p>
+            <h2>Donate</h2>
+            <p class="muted">Opens technology and clicks Donate for the count you set. Daily caps in-game still apply.</p>
+            <label>Donations per run <input id="donateRepeats" type="number" min="1" max="30" /></label>
+            <label>Auto-repeat every <input id="donateInterval" type="number" min="0" max="86400" /> seconds (0 = off)</label>
+            <div class="inline-actions">
+              <button class="btn primary" data-run="donate" type="button">Donate now</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="page-rally" class="page hidden">
+        <article class="card">
+          <p class="eyebrow">Warfare</p>
+          <h2>Set rally</h2>
+          <p class="muted">
+            Pan the map to your target first. Calibration records the Rally button and confirm control
+            so a launch is a short, paced click chain — not a memory hack.
+          </p>
+          <div class="inline-actions">
+            <button class="btn primary" data-run="rally" type="button">Launch rally sequence</button>
+          </div>
+          <div id="rallyReady" class="ready-block"></div>
+        </article>
+      </section>
+
+      <section id="page-calibrate" class="page hidden">
+        <article class="card">
+          <p class="eyebrow">Click calibration</p>
+          <h2>Map your layout once</h2>
+          <p class="muted">
+            Hover the real game control, then press <strong>F2</strong> (or use Capture here after the countdown).
+            Clicks later land inside a small random radius around that point so they are not pixel-identical.
+            Recalibrate if you move the emulator window or change resolution.
+          </p>
+          <div id="captureBanner" class="banner hidden"></div>
+          <div id="calibList"></div>
+        </article>
+      </section>
+
+      <section id="page-settings" class="page hidden">
+        <article class="card">
+          <p class="eyebrow">Click pacing</p>
+          <h2>Humanized motion</h2>
+          <p class="muted">These ranges only affect how the cursor travels between calibrated points. They are not a guarantee against detection.</p>
+          <div class="form-grid">
+            <label>Jitter radius (px) <input id="jitter" type="number" min="0" max="24" /></label>
+            <label>Timer variance (%) <input id="variance" type="number" min="0" max="15" /></label>
+            <label>Move duration min (ms) <input id="moveMin" type="number" min="50" max="2000" /></label>
+            <label>Move duration max (ms) <input id="moveMax" type="number" min="50" max="2000" /></label>
+            <label>Step delay min (ms) <input id="delayMin" type="number" min="50" max="5000" /></label>
+            <label>Step delay max (ms) <input id="delayMax" type="number" min="50" max="5000" /></label>
+          </div>
+          <button class="btn primary" id="saveSettingsBtn" type="button">Save settings</button>
+        </article>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
